@@ -87,20 +87,24 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:170px;z-ind
   //   Astuce : ajoute #reglage à la fin de l'adresse du site, clique dans l'image
   //   et les valeurs yaw / pitch / zoom du point visé s'affichent.
   const SCENES = [
-    { id: 'vue-1', nom: 'The park', image: 'scenes/vue-1.jpg', yaw: 0, pitch: 5,
+    { id: 'vue-1', nom: 'The park', image: 'scenes/Panorama2.jpg', yaw: 0, pitch: 5,
       points: [
         { yaw: -68.4, pitch: 12.6, zoom: 50, titre: 'The shell', texte: 'A wavy roof that rests in the park like a ribbon.' }
       ]
     },
-    { id: 'vue-2', nom: 'Courtside', image: 'scenes/vue-2.jpg', yaw: -60, pitch: 0,
+    { id: 'vue-2', nom: 'Courtside', image: 'scenes/Panorama1.jpg', yaw: -60, pitch: 0,
       points: [
         { yaw: -79.2, pitch: -9, zoom: 45, titre: 'The court', texte: 'A green resin court, sheltered yet open to the park.' }
       ]
     },
-    { id: 'vue-3', nom: 'Stands', image: 'scenes/vue-3.jpg', yaw: -20, pitch: 0,
+    { id: 'vue-3', nom: 'Stands', image: 'scenes/Panorama3.jpg', yaw: -20, pitch: 0,
       points: [
-        { yaw: 0, pitch: 37.8, zoom: 55, titre: 'The perforated roof', texte: 'A vault pierced with openings that let daylight through.' },
-        { yaw: 126, pitch: -32.4, zoom: 60, titre: 'The stands', texte: 'Tiered seating in sea green, matching the roof.' }
+        { yaw: 0, pitch: 37.8, zoom: 55, titre: 'The perforated roof', texte: 'A vault pierced with openings that let daylight through.' }
+      ]
+    },
+    { id: 'vue-4', nom: 'Top of the stands', image: 'scenes/Panorama4.jpg', yaw: 0, pitch: -5,
+      points: [
+        { yaw: 18, pitch: -25.2, zoom: 55, titre: 'The stands', texte: 'Tiered seating in sea green, matching the roof.' }
       ]
     }
   ];
@@ -119,7 +123,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:170px;z-ind
       return gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : 4096;
     } catch (e) { return 4096; }
   }
-  const grand = maxTexture() >= 8192;
+  const grand = maxTexture() >= 4096;   // une image de 8192 px passe si la carte graphique accepte 4096
 
   const fiche = document.getElementById('fiche');
   const ficheTitre = document.getElementById('ficheTitre');
