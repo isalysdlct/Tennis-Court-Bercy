@@ -1,0 +1,17 @@
+SITE 360° - TENNIS DU PARC DE BERCY
+====================================
+Contenu : index.html (site en anglais), lib/ (visualiseur 360),
+scenes/ (les 3 panoramas)
+  vue-1 = The park    vue-2 = Courtside    vue-3 = Stands
+
+MISE EN LIGNE SUR GITHUB
+1. github.com/new > nom "tennis-bercy-360" > Public > Create repository
+2. Lien "uploading an existing file" > glisse index.html, lib et scenes
+   > Commit changes
+3. Settings > Pages > Deploy from a branch > main / (root) > Save
+4. 1 à 2 minutes plus tard : https://TON-COMPTE.github.io/tennis-bercy-360/
+
+MODIFIER LES TEXTES DES POINTS
+Ouvre index.html avec le Bloc-notes, cherche "À MODIFIER".
+Pour placer un nouveau point : ajoute #reglage à la fin de l'adresse du site,
+clique dans l'image : les valeurs yaw / pitch / zoom s'affichent en haut à gauche.

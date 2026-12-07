@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tennis court — Parc de Bercy</title>
+<link rel="stylesheet" href="lib/pannellum.css">
+<style>
+/* VOICE: sobre, architectural — l'image parle.
+   IDEA: une visite 360° du projet, avec des points qui amènent le regard sur les détails.
+   PICTURE: le panorama plein écran.
+   COLOUR and TYPE: nuit #14122b, blanc, Helvetica.
+   LAYOUT: légende en bas à gauche, vues et visite guidée en bas à droite, fiche du point en haut. */
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#14122b;font-family:"Helvetica Neue",Arial,sans-serif;color:#fff}
+#panorama{width:100vw;height:100vh;height:100dvh}
+.pnlm-panorama-info{display:none!important}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:170px;z-index:5;pointer-events:none;background:linear-gradient(to top,rgba(10,12,20,.55),rgba(10,12,20,0))}
+
+.label{position:fixed;left:24px;bottom:24px;z-index:10;letter-spacing:.06em;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.6);max-width:calc(100vw - 48px)}
+.label h1{margin:0;font-size:14px;font-weight:500;text-transform:uppercase}
+.label .auteur{margin:5px 0 0;font-size:13px}
+.label .aide{margin:3px 0 0;font-size:13px;opacity:.75}
+
+.barre{position:fixed;right:16px;bottom:16px;z-index:10;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw}
+.barre button{font:500 13px/1 "Helvetica Neue",Arial,sans-serif;color:#fff;background:rgba(20,18,43,.55);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.barre button[aria-pressed=true]{background:#fff;color:#14122b;border-color:#fff}
+.barre button:focus-visible,.fiche button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.barre .visite{background:rgba(255,255,255,.14)}
+
+/* Points d'accroche */
+.pt{width:30px;height:30px;cursor:pointer}
+.pt::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.28);box-shadow:0 2px 10px rgba(0,0,0,.45)}
+.pt::after{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff}
+.pt .anneau{position:absolute;inset:0;border-radius:50%;border:2px solid #fff;animation:pulse 2.2s ease-out infinite}
+.pt .nom{position:absolute;left:38px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:13px;font-weight:500;letter-spacing:.03em;padding:6px 10px;border-radius:999px;background:rgba(20,18,43,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}
+@keyframes pulse{from{transform:scale(1);opacity:.8}to{transform:scale(2.2);opacity:0}}
+
+/* Fiche affichée après le zoom */
+.fiche{position:fixed;left:50%;top:20px;transform:translate(-50%,-12px);z-index:11;display:flex;align-items:center;gap:14px;max-width:min(560px,calc(100vw - 32px));padding:10px 10px 10px 18px;border-radius:16px;background:rgba(20,18,43,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}
+.fiche.ouverte{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.fiche h2{margin:0;font-size:15px;font-weight:600}
+.fiche p{margin:3px 0 0;font-size:13px;opacity:.85;line-height:1.4}
+.fiche button{flex:none;font:500 13px/1 "Helvetica Neue",Arial,sans-serif;color:#14122b;background:#fff;border:0;border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer}
+
+/* Mode réglage (#reglage dans l'adresse) */
+.reglage{position:fixed;left:16px;top:16px;z-index:12;font:13px/1.5 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.75);padding:10px 12px;border-radius:8px;white-space:pre;display:none}
+
+@media(max-width:600px){
+  .label{bottom:76px;left:16px}
+  .barre{left:16px;right:16px;max-width:none;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto}
+  .barre button{flex:none}
+  .pt .nom{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.pt .anneau{animation:none;opacity:0}.fiche{transition:none}}
+</style>
+</head>
+<body>
+<div id="panorama"></div>
+
+<div class="label">
+  <h1>Tennis court — Parc de Bercy</h1>
+  <p class="auteur">Isalys de La Cotardiere</p>
+  <p class="aide">Drag to look around · click a point to zoom in</p>
+</div>
+
+<div class="fiche" id="fiche" role="dialog" aria-live="polite">
+  <div><h2 id="ficheTitre"></h2><p id="ficheTexte"></p></div>
+  <button type="button" id="retour">Overview</button>
+</div>
+
+<nav class="barre" id="barre" aria-label="Views"></nav>
+<div class="reglage" id="reglage"></div>
+
+<script src="lib/pannellum.js"></script>
+<script>
+{
+  // ================= À MODIFIER =================
+  // Un bloc par panorama. Pour chaque vue :
+  //   nom    : texte du bouton (s'il y a plusieurs vues)
+  //   image  : chemin de l'image dans le dossier "scenes"
+  //   image4k: (facultatif) version 4096 x 2048 pour les téléphones
+  //   yaw    : direction de départ en degrés (0 = centre de l'image, 90 = à droite)
+  //   points : les points d'accroche. Pour chacun :
+  //            yaw / pitch = position (pitch : 0 = horizon, négatif = vers le bas)
+  //            zoom = champ de vision une fois zoomé (30 = très près, 60 = large)
+  //            titre, texte = ce qui s'affiche
+  //   Astuce : ajoute #reglage à la fin de l'adresse du site, clique dans l'image
+  //   et les valeurs yaw / pitch / zoom du point visé s'affichent.
+  const SCENES = [
+    { id: 'vue-1', nom: 'The park', image: 'scenes/vue-1.jpg', yaw: 0, pitch: 5,
+      points: [
+        { yaw: -68.4, pitch: 12.6, zoom: 50, titre: 'The shell', texte: 'A wavy roof that rests in the park like a ribbon.' }
+      ]
+    },
+    { id: 'vue-2', nom: 'Courtside', image: 'scenes/vue-2.jpg', yaw: -60, pitch: 0,
+      points: [
+        { yaw: -79.2, pitch: -9, zoom: 45, titre: 'The court', texte: 'A green resin court, sheltered yet open to the park.' }
+      ]
+    },
+    { id: 'vue-3', nom: 'Stands', image: 'scenes/vue-3.jpg', yaw: -20, pitch: 0,
+      points: [
+        { yaw: 0, pitch: 37.8, zoom: 55, titre: 'The perforated roof', texte: 'A vault pierced with openings that let daylight through.' },
+        { yaw: 126, pitch: -32.4, zoom: 60, titre: 'The stands', texte: 'Tiered seating in sea green, matching the roof.' }
+      ]
+    }
+  ];
+  const VITESSE_ROTATION = -2;     // 0 pour désactiver la rotation automatique
+  const DUREE_ZOOM = 1600;         // durée de l'animation de zoom, en millisecondes
+  const PAUSE_VISITE = 4500;       // temps passé sur chaque point pendant la visite guidée
+  // ==============================================
+
+  const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rotation = calme ? 0 : VITESSE_ROTATION;
+  const duree = calme ? 0 : DUREE_ZOOM;
+
+  function maxTexture() {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl');
+      return gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : 4096;
+    } catch (e) { return 4096; }
+  }
+  const grand = maxTexture() >= 8192;
+
+  const fiche = document.getElementById('fiche');
+  const ficheTitre = document.getElementById('ficheTitre');
+  const ficheTexte = document.getElementById('ficheTexte');
+  const barre = document.getElementById('barre');
+  let viewer = null;
+  let visite = null;   // minuterie de la visite guidée
+
+  function sceneCourante() {
+    const id = viewer.getScene();
+    return SCENES.find(s => s.id === id) || SCENES[0];
+  }
+
+  let geste = 0;       // change à chaque action, pour ignorer les animations dépassées
+
+  function zoomer(p) {
+    geste++;
+    viewer.stopAutoRotate();
+    viewer.lookAt(p.pitch, p.yaw, p.zoom || 40, duree);
+    ficheTitre.textContent = p.titre || '';
+    ficheTexte.textContent = p.texte || '';
+    ficheTexte.hidden = !p.texte;
+    fiche.classList.add('ouverte');
+  }
+
+  function vueEnsemble() {
+    arreterVisite();
+    fiche.classList.remove('ouverte');
+    const s = sceneCourante();
+    const g = ++geste;
+    viewer.lookAt(s.pitch || 0, viewer.getYaw(), 100, duree, () => {
+      if (rotation && g === geste) viewer.startAutoRotate(rotation, s.pitch || 0);
+    });
+  }
+
+  // Tous les points de toutes les vues, dans l'ordre
+  const ETAPES = [];
+  SCENES.forEach(s => (s.points || []).forEach(p => ETAPES.push({ scene: s.id, p })));
+
+  function allerA(etape, ensuite) {
+    if (viewer.getScene() === etape.scene) { zoomer(etape.p); ensuite(); return; }
+    fiche.classList.remove('ouverte');
+    const surChargement = () => {
+      viewer.off('load', surChargement);
+      if (!visite) return;
+      zoomer(etape.p);
+      ensuite();
+    };
+    viewer.on('load', surChargement);
+    viewer.loadScene(etape.scene);
+  }
+
+  function lancerVisite() {
+    if (!ETAPES.length) return;
+    arreterVisite();
+    let i = 0;
+    const suivant = () => {
+      if (i >= ETAPES.length) { vueEnsemble(); return; }
+      visite = true;
+      allerA(ETAPES[i++], () => { if (visite) visite = setTimeout(suivant, duree + PAUSE_VISITE); });
+    };
+    majBoutonVisite(true);
+    visite = true;
+    suivant();
+  }
+
+  function arreterVisite() {
+    if (visite) { if (visite !== true) clearTimeout(visite); visite = null; }
+    majBoutonVisite(false);
+  }
+
+  function majBoutonVisite(enCours) {
+    const b = barre.querySelector('.visite');
+    if (b) { b.textContent = enCours ? '■ Stop the tour' : '▶ Guided tour'; b.setAttribute('aria-pressed', String(enCours)); }
+  }
+
+  function creerPoint(div, p) {
+    div.setAttribute('role', 'button');
+    div.setAttribute('aria-label', p.titre || 'Point of interest');
+    const anneau = document.createElement('span');
+    anneau.className = 'anneau';
+    div.appendChild(anneau);
+    if (p.titre) {
+      const nom = document.createElement('span');
+      nom.className = 'nom';
+      nom.textContent = p.titre;
+      div.appendChild(nom);
+    }
+  }
+
+  const scenes = {};
+  for (const s of SCENES) {
+    scenes[s.id] = {
+      type: 'equirectangular',
+      panorama: (grand || !s.image4k) ? s.image : s.image4k,
+      yaw: s.yaw || 0, pitch: s.pitch || 0, hfov: 100,
+      hotSpots: (s.points || []).map(p => ({
+        pitch: p.pitch, yaw: p.yaw, cssClass: 'pt',
+        createTooltipFunc: creerPoint, createTooltipArgs: p,
+        clickHandlerFunc: (e, args) => { arreterVisite(); zoomer(args); }, clickHandlerArgs: p
+      }))
+    };
+  }
+
+  viewer = pannellum.viewer('panorama', {
+    default: { firstScene: SCENES[0].id, autoLoad: true, autoRotate: rotation, autoRotateInactivityDelay: 4000,
+               minHfov: 25, maxHfov: 120, showControls: true, showFullscreenCtrl: true, sceneFadeDuration: 800 },
+    scenes
+  });
+
+  // Barre : boutons des vues + visite guidée
+  let html = '';
+  if (SCENES.length > 1) html += SCENES.map(s => '<button type="button" class="vue" data-id="' + s.id + '"></button>').join('');
+  html += '<button type="button" class="visite" aria-pressed="false">▶ Guided tour</button>';
+  barre.innerHTML = html;
+  barre.querySelectorAll('.vue').forEach(b => {
+    b.textContent = SCENES.find(s => s.id === b.dataset.id).nom;
+    b.addEventListener('click', () => { arreterVisite(); fiche.classList.remove('ouverte'); viewer.loadScene(b.dataset.id); });
+  });
+  barre.querySelector('.visite').addEventListener('click', () => visite ? vueEnsemble() : lancerVisite());
+
+  function majBarre() {
+    const s = sceneCourante();
+    barre.querySelectorAll('.vue').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === s.id)));
+    barre.querySelector('.visite').hidden = !ETAPES.length;
+  }
+  viewer.on('load', majBarre);
+  majBarre();
+
+  document.getElementById('retour').addEventListener('click', vueEnsemble);
+  // Si on reprend la main pendant la visite, elle s'arrête
+  document.getElementById('panorama').addEventListener('pointerdown', e => {
+    if (visite && !e.target.closest('.pt')) arreterVisite();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && fiche.classList.contains('ouverte')) vueEnsemble(); });
+
+  // Mode réglage : ajoute #reglage à l'adresse pour lire les coordonnées d'un clic
+  if (location.hash === '#reglage') {
+    const r = document.getElementById('reglage');
+    r.style.display = 'block';
+    r.textContent = 'Setup mode: click in the image';
+    viewer.on('mousedown', e => {
+      const c = viewer.mouseEventToCoords(e);
+      r.textContent = '{ yaw: ' + c[1].toFixed(1) + ', pitch: ' + c[0].toFixed(1) +
+                      ', zoom: ' + Math.round(viewer.getHfov()) + ", titre: '', texte: '' }";
+    });
+  }
+}
+</script>
+</body>
+</html>
